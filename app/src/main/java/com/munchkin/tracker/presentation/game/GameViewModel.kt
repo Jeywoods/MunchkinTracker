@@ -266,8 +266,7 @@ class GameViewModel @Inject constructor(
                         gp
                     }
                 },
-                lastDeltas = s.lastDeltas + (current.id to appliedDelta),
-                snackbarMessage = "${current.player.name}, уровень $newLevel"
+                lastDeltas = s.lastDeltas + (current.id to appliedDelta)
             )
         }
         flashCard(current.id, appliedDelta > 0)
