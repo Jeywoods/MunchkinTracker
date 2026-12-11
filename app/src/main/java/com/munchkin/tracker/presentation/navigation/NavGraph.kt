@@ -41,15 +41,20 @@ private val screenOrder = listOf(
     Routes.SETTINGS
 )
 
+private const val TRANSITION_MS = 280
+
+private fun isTabRoute(route: String?): Boolean = route != null && route in screenOrder
+
+private fun isForwardTab(initialRoute: String?, targetRoute: String?): Boolean =
+    screenOrder.indexOf(targetRoute) > screenOrder.indexOf(initialRoute)
+
 @Composable
 fun MunchkinNavGraph() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute in listOf(
-        Routes.GAME, Routes.STATISTICS, Routes.PLAYER_MANAGEMENT, Routes.SETTINGS
-    )
+    val showBottomBar = currentRoute in screenOrder
 
     Scaffold(
         containerColor = Background,
@@ -62,34 +67,52 @@ fun MunchkinNavGraph() {
                 navController = navController,
                 startDestination = Routes.GAME,
                 enterTransition = {
-                    val targetRoute = targetState.destination.route ?: ""
-                    val initialRoute = initialState.destination.route ?: ""
-                    val targetIndex = screenOrder.indexOf(targetRoute)
-                    val initialIndex = screenOrder.indexOf(initialRoute)
-
-                    if (targetIndex > initialIndex) {
-                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(300))
+                    if (isTabRoute(initialState.destination.route) && isTabRoute(targetState.destination.route)) {
+                        val forward = isForwardTab(initialState.destination.route, targetState.destination.route)
+                        slideInHorizontally(tween(TRANSITION_MS)) { width -> if (forward) width else -width } +
+                            fadeIn(tween(TRANSITION_MS))
                     } else {
-                        slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(300))
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Left,
+                            tween(TRANSITION_MS)
+                        )
                     }
                 },
                 exitTransition = {
-                    val targetRoute = targetState.destination.route ?: ""
-                    val initialRoute = initialState.destination.route ?: ""
-                    val targetIndex = screenOrder.indexOf(targetRoute)
-                    val initialIndex = screenOrder.indexOf(initialRoute)
-
-                    if (targetIndex > initialIndex) {
-                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Left, tween(300))
+                    if (isTabRoute(initialState.destination.route) && isTabRoute(targetState.destination.route)) {
+                        val forward = isForwardTab(initialState.destination.route, targetState.destination.route)
+                        slideOutHorizontally(tween(TRANSITION_MS)) { width -> if (forward) -width else width } +
+                            fadeOut(tween(TRANSITION_MS))
                     } else {
-                        slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(300))
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Left,
+                            tween(TRANSITION_MS)
+                        )
                     }
                 },
                 popEnterTransition = {
-                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(300))
+                    if (isTabRoute(initialState.destination.route) && isTabRoute(targetState.destination.route)) {
+                        val forward = isForwardTab(initialState.destination.route, targetState.destination.route)
+                        slideInHorizontally(tween(TRANSITION_MS)) { width -> if (forward) width else -width } +
+                            fadeIn(tween(TRANSITION_MS))
+                    } else {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Right,
+                            tween(TRANSITION_MS)
+                        )
+                    }
                 },
                 popExitTransition = {
-                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Right, tween(300))
+                    if (isTabRoute(initialState.destination.route) && isTabRoute(targetState.destination.route)) {
+                        val forward = isForwardTab(initialState.destination.route, targetState.destination.route)
+                        slideOutHorizontally(tween(TRANSITION_MS)) { width -> if (forward) -width else width } +
+                            fadeOut(tween(TRANSITION_MS))
+                    } else {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Right,
+                            tween(TRANSITION_MS)
+                        )
+                    }
                 }
             ) {
                 composable(Routes.GAME) { GameScreen(navController = navController) }
