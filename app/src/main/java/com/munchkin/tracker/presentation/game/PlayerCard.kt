@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -33,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.munchkin.tracker.R
 import com.munchkin.tracker.domain.model.*
 import com.munchkin.tracker.ui.theme.*
@@ -81,6 +83,7 @@ fun PlayerCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(3.dp, cardShape, clip = false)
             .clip(cardShape)
             .background(Surface)
             .background(flashColor)
@@ -91,16 +94,6 @@ fun PlayerCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .background(
-                            if (gamePlayer.player.gender == Gender.MALE) MaleColor else FemaleColor,
-                            CircleShape
-                        )
-                )
-                Spacer(Modifier.width(8.dp))
-
                 if (isEditingName) {
                     OutlinedTextField(
                         value = editedName,
@@ -193,24 +186,30 @@ fun PlayerCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 repeat(winLevel.coerceAtLeast(1)) { index ->
+                    val isTarget = index == winLevel - 1
                     Box(
                         Modifier
                             .weight(1f)
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp))
                             .background(if (index < level) Primary else Outline.copy(alpha = 0.5f))
+                            .then(
+                                if (isTarget) {
+                                    Modifier.border(1.dp, Secondary, RoundedCornerShape(4.dp))
+                                } else {
+                                    Modifier
+                                }
+                            )
                     )
                 }
             }
-
-            HorizontalDivider(color = Outline.copy(alpha = 0.8f))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PowerIcon(gamePlayer.player.power)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = gamePlayer.player.power.toString(),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp, lineHeight = 30.sp),
                     color = OnBackground
                 )
                 Spacer(Modifier.weight(1f))
@@ -297,7 +296,7 @@ private fun LevelMedal(level: Int, isWinner: Boolean) {
     ) {
         Text(
             text = level.toString(),
-            style = MaterialTheme.typography.titleLarge,
+            style = LevelMedalStyle,
             color = if (isWinner) Surface else OnBackground
         )
     }
@@ -322,9 +321,10 @@ private fun WinnerStamp() {
     Text(
         text = "ПОБЕДИТЕЛЬ",
         style = MaterialTheme.typography.labelSmall,
-        color = Primary,
+        color = Surface,
         modifier = Modifier
-            .border(1.dp, Primary, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(Secondary)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
 }
