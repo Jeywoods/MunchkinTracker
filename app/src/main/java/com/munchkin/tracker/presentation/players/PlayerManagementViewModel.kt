@@ -40,7 +40,10 @@ class PlayerManagementViewModel @Inject constructor(
     }
 
     fun addPlayer(name: String, gender: Gender) {
-        viewModelScope.launch { repo.insertPlayer(name, gender) }
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        if (_state.value.players.any { it.name.equals(trimmed, ignoreCase = true) }) return
+        viewModelScope.launch { repo.insertPlayer(trimmed, gender) }
     }
 
     fun deletePlayer(player: Player) {

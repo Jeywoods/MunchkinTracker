@@ -77,6 +77,7 @@ fun PlayerManagementScreen(
 
     if (showAddDialog) {
         QuickAddPlayerDialog(
+            existingNames = state.players.map { it.name },
             onAdd = { name, gender -> vm.addPlayer(name, gender); showAddDialog = false },
             onDismiss = { showAddDialog = false }
         )
@@ -85,7 +86,7 @@ fun PlayerManagementScreen(
     if (playerToDelete != null) {
         ConfirmDialog(
             title = "Удалить игрока",
-            message = "Удалить «${playerToDelete!!.name}»? Это действие нельзя отменить.",
+            message = "Удалить «${playerToDelete!!.name}»? Он пропадёт из истории всех игр и из статистики. Отменить это нельзя.",
             confirmText = "Удалить",
             onConfirm = { vm.deletePlayer(playerToDelete!!); playerToDelete = null },
             onDismiss = { playerToDelete = null }
@@ -122,22 +123,50 @@ private fun PlayerRow(player: Player, onDetail: () -> Unit, onDelete: () -> Unit
 }
 
 @Composable
-private fun QuickAddPlayerDialog(onAdd: (String, Gender) -> Unit, onDismiss: () -> Unit) {
+private fun QuickAddPlayerDialog(
+    existingNames: List<String>,
+    onAdd: (String, Gender) -> Unit,
+    onDismiss: () -> Unit
+) {
     var name by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(Gender.MALE) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(onDismissRequest = onDismiss, containerColor = SurfaceBright, title = { Text("Новый игрок") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Имя") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Primary))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; error = null },
+                    label = { Text("Имя") },
+                    singleLine = true,
+                    isError = error != null,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Primary)
+                )
+                if (error != null) {
+                    Text(error!!, style = MaterialTheme.typography.labelSmall, color = LevelDown)
+                }
                 Text("Пол", style = MaterialTheme.typography.labelMedium, color = OnSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Gender.MALE, Gender.FEMALE).forEach { g ->
                         FilterChip(gender == g, { gender = g }, { Text("${g.icon} ${g.label}") }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = (if (g == Gender.MALE) Primary else Tertiary).copy(alpha = 0.2f), selectedLabelColor = if (g == Gender.MALE) Primary else Tertiary))
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ if (name.isNotBlank()) onAdd(name.trim(), gender) }, enabled = name.isNotBlank()) { Text("Добавить", color = Primary) } },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = name.trim()
+                    if (existingNames.any { it.equals(trimmed, ignoreCase = true) }) {
+                        error = "Игрок с таким именем уже есть"
+                    } else {
+                        onAdd(trimmed, gender)
+                    }
+                },
+                enabled = name.isNotBlank()
+            ) { Text("Добавить", color = Primary) }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = OnSurfaceVariant) } })
 }
