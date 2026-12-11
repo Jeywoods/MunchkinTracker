@@ -9,7 +9,8 @@ plugins {
 }
 
 val properties = Properties().apply {
-    load(rootProject.file("local.properties").inputStream())
+    val localProperties = rootProject.file("local.properties")
+    if (localProperties.exists()) localProperties.inputStream().use { load(it) }
 }
 
 android {
@@ -41,6 +42,10 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
