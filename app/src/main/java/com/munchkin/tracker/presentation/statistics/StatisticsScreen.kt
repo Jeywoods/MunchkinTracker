@@ -1,16 +1,16 @@
 package com.munchkin.tracker.presentation.statistics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.munchkin.tracker.presentation.components.AppTopBar
-import com.munchkin.tracker.presentation.components.MagicCircleBackground
 import com.munchkin.tracker.ui.theme.*
 
 @Composable
@@ -24,17 +24,16 @@ fun StatisticsScreen(
     LaunchedEffect(Unit) { vm.refresh() }
     LaunchedEffect(selectedTab) { if (selectedTab == 2) vm.refresh() }
 
-    Box(modifier = Modifier.fillMaxSize().background(Background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar("Статистика")
-            TabRow(selectedTabIndex = selectedTab, containerColor = Background, contentColor = Primary, indicator = {}) {
+            TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent, contentColor = Primary, indicator = {}) {
                 listOf("Игры", "Игроки", "Графики").forEachIndexed { idx, label ->
                     Tab(selected = selectedTab == idx, onClick = { selectedTab = idx },
-                        text = { Text(label, fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Normal, color = if (selectedTab == idx) Primary else OnSurfaceVariant) })
+                        text = { Text(label, fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Normal, textDecoration = if (selectedTab == idx) TextDecoration.Underline else null, color = OnTable) })
                 }
             }
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
-                MagicCircleBackground(alpha = 0.5f)
                 when (selectedTab) {
                     0 -> RecentGamesTab(state.recentGames, vm)
                     1 -> PlayerStatsTab(state.summary, navController)

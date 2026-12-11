@@ -31,7 +31,7 @@ fun PlayerDetailScreen(
     val detail by vm.detail.collectAsStateWithLifecycle()
     LaunchedEffect(playerId) { vm.loadDetail(playerId) }
 
-    Box(modifier = Modifier.fillMaxSize().background(Background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         if (detail == null) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Primary) }; return@Box }
         val stats = detail!!
         val genderColor = when (stats.player.gender) { Gender.MALE -> Primary; Gender.FEMALE -> Tertiary }

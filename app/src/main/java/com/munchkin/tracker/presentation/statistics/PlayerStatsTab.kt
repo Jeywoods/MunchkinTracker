@@ -26,7 +26,7 @@ import com.munchkin.tracker.ui.theme.*
 @Composable
 fun PlayerStatsTab(summary: StatsSummary?, navController: NavController) {
     if (summary?.topPlayers.isNullOrEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Недостаточно данных", color = OnSurfaceVariant) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Недостаточно данных", color = OnTable) }
         return
     }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -38,7 +38,7 @@ fun PlayerStatsTab(summary: StatsSummary?, navController: NavController) {
 
 @Composable
 private fun TopPlayerRow(rank: Int, player: TopPlayer, onClick: () -> Unit) {
-    val rankColor = when (rank) { 1 -> GoldGlow; 2 -> Color(0xFFC0C0C0); 3 -> Color(0xFFCD7F32); else -> OnSurfaceVariant }
+    val rankColor = when (rank) { 1 -> PrimaryDim; 2 -> Color(0xFF5A6472); 3 -> Color(0xFF7A4E23); else -> OnSurfaceVariant }
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(SurfaceVariant).clickable { onClick() }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -47,7 +47,7 @@ private fun TopPlayerRow(rank: Int, player: TopPlayer, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) { Text(player.name, style = MaterialTheme.typography.titleSmall, color = OnBackground) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Default.EmojiEvents, null, tint = GoldGlow, modifier = Modifier.size(16.dp))
-            Text("${player.wins}", fontWeight = FontWeight.Bold, color = GoldGlow)
+            Text("${player.wins}", fontWeight = FontWeight.Bold, color = PrimaryDim)
         }
     }
 }

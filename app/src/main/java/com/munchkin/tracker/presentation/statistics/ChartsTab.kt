@@ -14,11 +14,11 @@ import java.util.Locale
 
 @Composable
 fun ChartsTab(state: StatsUiState) {
-    if (state.isLoading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Primary) }; return }
+    if (state.isLoading) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = OnTable) }; return }
     val hasData = state.summary != null || state.winsByClass.isNotEmpty() || state.winsByRace.isNotEmpty() ||
             state.classPopularity.isNotEmpty() || state.racePopularity.isNotEmpty() || state.gameDurationStats != null ||
             state.classEfficiency.isNotEmpty() || state.raceEfficiency.isNotEmpty() || state.topClassRaceCombos.isNotEmpty()
-    if (!hasData) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Нет данных", color = OnSurfaceVariant) }; return }
+    if (!hasData) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Нет данных", color = OnTable) }; return }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (state.summary != null) { item { SectionTitle("Победы по полу"); HorizontalBarChart(listOf(CategoryStats("♂ Муж.", state.summary.maleWins) to Primary, CategoryStats("♀ Жен.", state.summary.femaleWins) to Tertiary)) } }
         if (state.winsByClass.isNotEmpty()) { item { SectionTitle("Победы по классам"); HorizontalBarChart(state.winsByClass.map { (k,v) -> CategoryStats(k,v) to Primary }.sortedByDescending { it.first.count }) } }

@@ -40,10 +40,9 @@ fun AppBottomBar(navController: NavController) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Surface)
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        HorizontalDivider(color = Outline, thickness = 1.dp)
+        HorizontalDivider(color = OnTable.copy(alpha = 0.15f), thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -75,13 +74,13 @@ fun AppBottomBar(navController: NavController) {
                         modifier = Modifier
                             .size(width = 64.dp, height = 40.dp)
                             .clip(RoundedCornerShape(20.dp))
-                            .background(if (selected) Primary.copy(alpha = 0.14f) else Color.Transparent),
+                            .background(if (selected) OnTable.copy(alpha = 0.12f) else Color.Transparent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = item.icon,
                             contentDescription = item.label,
-                            tint = if (selected) Primary else OnSurfaceVariant,
+                            tint = if (selected) OnTable else OnTableMuted,
                             modifier = Modifier.size(28.dp)
                         )
                     }

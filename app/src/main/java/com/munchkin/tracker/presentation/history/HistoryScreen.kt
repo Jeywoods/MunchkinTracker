@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -34,22 +35,26 @@ fun HistoryScreen(
     val changes by vm.changes.collectAsStateWithLifecycle(emptyList())
 
     Scaffold(
-        containerColor = Background,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("История изменений") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = OnBackground)
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = OnTable)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Surface)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    titleContentColor = OnTable,
+                    navigationIconContentColor = OnTable
+                )
             )
         }
     ) { padding ->
         if (changes.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Нет записей для текущей игры", color = OnSurfaceVariant)
+                Text("Нет записей для текущей игры", color = OnTable)
             }
         } else {
             LazyColumn(

@@ -31,7 +31,7 @@ import java.util.Locale
 @Composable
 fun RecentGamesTab(games: List<Game>, vm: StatisticsViewModel) {
     if (games.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Нет сыгранных игр", color = OnSurfaceVariant) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Нет сыгранных игр", color = OnTable) }
         return
     }
     var selectedGameId by remember { mutableStateOf<Long?>(null) }

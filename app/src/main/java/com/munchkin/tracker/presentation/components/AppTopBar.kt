@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.munchkin.tracker.ui.theme.*
 
@@ -14,10 +16,11 @@ import com.munchkin.tracker.ui.theme.*
 fun AppTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     actions: @Composable () -> Unit = {}
 ) {
     Surface(
-        color = Surface,
+        color = Color.Transparent,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -33,7 +36,7 @@ fun AppTopBar(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад",
-                            tint = OnBackground
+                            tint = OnTable
                         )
                     }
                 } else {
@@ -42,15 +45,15 @@ fun AppTopBar(
 
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = OnBackground,
+                    style = titleStyle,
+                    color = OnTable,
                     modifier = Modifier.padding(start = 8.dp).weight(1f),
                     maxLines = 1
                 )
 
                 actions()
             }
-            HorizontalDivider(color = Outline, thickness = 1.dp)
+            HorizontalDivider(color = OnTable.copy(alpha = 0.15f), thickness = 1.dp)
         }
     }
 }

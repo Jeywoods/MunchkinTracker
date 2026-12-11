@@ -17,33 +17,48 @@ private val TextFamily = FontFamily(
     Font(R.font.pt_sans_bold, FontWeight.Bold)
 )
 
+val AppTitleStyle = TextStyle(
+    fontFamily = DisplayFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 24.sp,
+    lineHeight = 30.sp,
+    letterSpacing = 0.sp
+)
+
+val LevelMedalStyle = TextStyle(
+    fontFamily = DisplayFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 22.sp,
+    lineHeight = 28.sp
+)
+
 val MunchkinTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = 0.sp
     ),
     displayMedium = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 45.sp, lineHeight = 52.sp
     ),
     displaySmall = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 36.sp, lineHeight = 44.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 28.sp, lineHeight = 36.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 24.sp, lineHeight = 32.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = DisplayFamily, fontWeight = FontWeight.Normal,
+        fontFamily = TextFamily, fontWeight = FontWeight.Bold,
         fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(

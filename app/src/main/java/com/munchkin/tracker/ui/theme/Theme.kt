@@ -1,6 +1,5 @@
 package com.munchkin.tracker.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -41,12 +40,11 @@ private val MunchkinColorScheme = lightColorScheme(
     onErrorContainer = OnBackground,
     inverseSurface = OnBackground,
     inverseOnSurface = Surface,
-    scrim = Color(0xFF2A211A)
+    scrim = Color(0xFF2A2018)
 )
 
 @Composable
 fun MunchkinTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     MaterialTheme(

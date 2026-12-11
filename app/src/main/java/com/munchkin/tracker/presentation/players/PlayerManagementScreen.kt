@@ -24,7 +24,6 @@ import com.munchkin.tracker.domain.model.Gender
 import com.munchkin.tracker.domain.model.Player
 import com.munchkin.tracker.presentation.components.AppTopBar
 import com.munchkin.tracker.presentation.components.ConfirmDialog
-import com.munchkin.tracker.presentation.components.MagicCircleBackground
 import com.munchkin.tracker.presentation.navigation.Routes
 import com.munchkin.tracker.ui.theme.*
 
@@ -37,19 +36,22 @@ fun PlayerManagementScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var playerToDelete by remember { mutableStateOf<Player?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize().background(Background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar("Все игроки")
 
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
-                MagicCircleBackground(alpha = 0.5f)
-
                 if (state.players.isEmpty() && !state.isLoading) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("👥", fontSize = 48.sp)
-                            Text("Нет игроков", color = OnSurfaceVariant)
-                            Text("Нажмите + для добавления", color = OnSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            Icon(
+                                Icons.Default.People,
+                                contentDescription = null,
+                                tint = OnTableMuted,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Text("Нет игроков", color = OnTable)
+                            Text("Нажмите + для добавления", color = OnTable, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 } else {
@@ -68,8 +70,8 @@ fun PlayerManagementScreen(
         FloatingActionButton(
             onClick = { showAddDialog = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = Primary,
-            contentColor = Background
+            containerColor = PrimaryOnTable,
+            contentColor = OnBackground
         ) {
             Icon(Icons.Default.PersonAdd, "Добавить")
         }

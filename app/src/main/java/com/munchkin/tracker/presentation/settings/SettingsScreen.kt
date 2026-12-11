@@ -18,7 +18,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.munchkin.tracker.presentation.components.AppTopBar
-import com.munchkin.tracker.presentation.components.MagicCircleBackground
 import com.munchkin.tracker.ui.theme.*
 
 @Composable
@@ -28,11 +27,10 @@ fun SettingsScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
 
-    Box(modifier = Modifier.fillMaxSize().background(Background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar("Настройки")
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
-                MagicCircleBackground(alpha = 0.5f)
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { SectionLabel("Голосовое управление") }
                     item {
@@ -54,7 +52,7 @@ fun SettingsScreen(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Primary, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+    Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = OnTable, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 }
 
 @Composable

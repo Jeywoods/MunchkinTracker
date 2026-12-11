@@ -16,7 +16,7 @@ import com.munchkin.tracker.ui.theme.*
 
 @Composable
 fun SectionTitle(title: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium, color = OnBackground, fontWeight = FontWeight.Bold)
+    Text(title, style = MaterialTheme.typography.titleMedium, color = OnTable, fontWeight = FontWeight.Bold)
 }
 
 @Composable

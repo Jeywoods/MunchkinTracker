@@ -73,10 +73,11 @@ fun GameScreen(
         VoiceState.ERROR -> VoiceError
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Background)) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar(
                 title = "Манчкин",
+                titleStyle = AppTitleStyle,
                 actions = {
                     if (state.activeGame != null) {
                         GameTimer(state.timerSeconds)
@@ -88,7 +89,7 @@ fun GameScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.Undo,
                                 contentDescription = "Отменить последнее действие",
-                                tint = OnSurfaceVariant
+                                tint = OnTable
                             )
                         }
                         IconButton(onClick = onMicClick, modifier = Modifier.size(48.dp)) {
@@ -192,7 +193,7 @@ private fun NoGameContent(onStart: () -> Unit) {
                 onClick = onStart,
                 modifier = Modifier.height(48.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface)
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryOnTable, contentColor = OnBackground)
             ) {
                 Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -278,8 +279,8 @@ private fun GameActionBar(onAddPlayer: () -> Unit, onFinish: () -> Unit) {
         OutlinedButton(
             onClick = onAddPlayer,
             modifier = Modifier.weight(1f).height(48.dp),
-            border = BorderStroke(1.dp, Outline),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
+            border = BorderStroke(1.dp, OnTable.copy(alpha = 0.35f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = OnTable)
         ) {
             Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -288,7 +289,7 @@ private fun GameActionBar(onAddPlayer: () -> Unit, onFinish: () -> Unit) {
         Button(
             onClick = onFinish,
             modifier = Modifier.height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface)
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryOnTable, contentColor = OnBackground)
         ) {
             Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))

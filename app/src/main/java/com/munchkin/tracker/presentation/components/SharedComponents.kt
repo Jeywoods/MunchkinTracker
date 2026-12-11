@@ -21,7 +21,7 @@ fun GameTimer(seconds: Long, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        color = OnSurfaceVariant,
+        color = OnTable,
         modifier = modifier
     )
 }
