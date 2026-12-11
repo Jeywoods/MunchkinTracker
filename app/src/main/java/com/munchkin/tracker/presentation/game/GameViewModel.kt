@@ -173,7 +173,7 @@ class GameViewModel @Inject constructor(
                 when (action.type) {
                     "set_power" -> {
                         val power = (action.value as? Double)?.toInt() ?: return@forEach
-                        val updated = gp.player.copy(power = power)
+                        val updated = gp.player.copy(power = power.coerceIn(gp.currentLevel, 50))
                         applyPlayerUpdate(gp.player.id, updated)
                         gp = gp.copy(player = updated)
                     }
@@ -254,7 +254,7 @@ class GameViewModel @Inject constructor(
         if (newLevel == oldLevel) return
         val appliedDelta = newLevel - oldLevel
         val updatedPlayer = current.player.copy(
-            power = (current.player.power + appliedDelta).coerceIn(0, 50)
+            power = (current.player.power + appliedDelta).coerceIn(newLevel, 50)
         )
 
         _state.update { s ->
@@ -286,7 +286,7 @@ class GameViewModel @Inject constructor(
                 repo.updateLevel(current.id, newLevel, oldLevel, "undo")
                 val fresh = _state.value.players.find { it.id == current.id }?.player
                 if (fresh != null) {
-                    repo.updatePlayerPower(fresh.id, (fresh.power - appliedDelta).coerceIn(0, 50))
+                    repo.updatePlayerPower(fresh.id, (fresh.power - appliedDelta).coerceIn(oldLevel, 50))
                 }
             }
         }
@@ -299,7 +299,7 @@ class GameViewModel @Inject constructor(
 
     fun changePower(playerId: Long, delta: Int) {
         val gp = _state.value.players.find { it.player.id == playerId } ?: return
-        val newPower = (gp.player.power + delta).coerceIn(0, 50)
+        val newPower = (gp.player.power + delta).coerceIn(gp.currentLevel, 50)
         if (newPower == gp.player.power) return
         val oldPower = gp.player.power
 
@@ -343,7 +343,10 @@ class GameViewModel @Inject constructor(
         val gp = _state.value.players.find { it.player.id == playerId } ?: return
         applyPlayerUpdate(
             playerId,
-            gp.player.copy(power = power, race1 = race1, race2 = race2, class1 = class1, class2 = class2)
+            gp.player.copy(
+                power = power.coerceIn(gp.currentLevel, 50),
+                race1 = race1, race2 = race2, class1 = class1, class2 = class2
+            )
         )
     }
 

@@ -34,7 +34,7 @@ interface GamePlayerDao {
             race2 = (SELECT race2 FROM players WHERE players.id = game_players.player_id),
             class1 = (SELECT class1 FROM players WHERE players.id = game_players.player_id),
             class2 = (SELECT class2 FROM players WHERE players.id = game_players.player_id),
-            power = (SELECT power FROM players WHERE players.id = game_players.player_id),
+            power = MAX((SELECT power FROM players WHERE players.id = game_players.player_id), current_level),
             gender = (SELECT gender FROM players WHERE players.id = game_players.player_id)
         WHERE game_id = :gameId
         """

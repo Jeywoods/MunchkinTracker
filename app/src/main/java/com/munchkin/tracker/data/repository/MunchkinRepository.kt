@@ -210,7 +210,7 @@ class MunchkinRepository @Inject constructor(
         return GamePlayer(
             id = id,
             gameId = gameId,
-            player = effective,
+            player = effective.copy(power = effective.power.coerceAtLeast(currentLevel)),
             currentLevel = currentLevel,
             isWinner = isWinner
         )
