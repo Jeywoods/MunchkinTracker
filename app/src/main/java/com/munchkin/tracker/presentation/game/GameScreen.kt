@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,8 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,7 +36,6 @@ import com.munchkin.tracker.domain.model.VoiceState
 import com.munchkin.tracker.presentation.components.AppTopBar
 import com.munchkin.tracker.presentation.components.GameTimer
 import com.munchkin.tracker.presentation.components.NotificationCard
-import com.munchkin.tracker.presentation.components.VoiceIndicator
 import com.munchkin.tracker.presentation.players.PlayerManagementViewModel
 import com.munchkin.tracker.ui.theme.*
 
@@ -45,7 +47,6 @@ fun GameScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val playerState by playerVm.state.collectAsStateWithLifecycle()
-    val amplitude by vm.voiceManager.amplitude.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var showAddPlayer by remember { mutableStateOf(false) }
@@ -65,6 +66,13 @@ fun GameScreen(
         }
     }
 
+    val voiceTint = when (state.voiceState) {
+        VoiceState.SLEEPING -> VoiceSleep
+        VoiceState.ACTIVE -> VoiceActive
+        VoiceState.RECORDING -> VoiceRecording
+        VoiceState.ERROR -> VoiceError
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar(
@@ -72,7 +80,7 @@ fun GameScreen(
                 actions = {
                     if (state.activeGame != null) {
                         GameTimer(state.timerSeconds)
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(4.dp))
                         IconButton(
                             onClick = { vm.undoLastAction() },
                             modifier = Modifier.size(48.dp)
@@ -83,47 +91,29 @@ fun GameScreen(
                                 tint = OnSurfaceVariant
                             )
                         }
+                        IconButton(onClick = onMicClick, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                imageVector = if (state.voiceState == VoiceState.SLEEPING) Icons.Default.MicOff else Icons.Default.Mic,
+                                contentDescription = "Микрофон",
+                                tint = voiceTint
+                            )
+                        }
                     }
                 }
             )
 
             if (state.activeGame == null && !state.isLoading) {
-                VoiceIndicator(
-                    voiceState = state.voiceState,
-                    recognizedText = state.recognizedText,
-                    amplitude = amplitude,
-                    onMicClick = onMicClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    NoGamePlaceholder(onStart = { showNewGameConfirm = true })
-                }
+                NoGameContent(onStart = { showNewGameConfirm = true })
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 12.dp)
-                ) {
-                    item {
-                        VoiceIndicator(
-                            voiceState = state.voiceState,
-                            recognizedText = state.recognizedText,
-                            amplitude = amplitude,
-                            onMicClick = onMicClick,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                if (state.voiceState == VoiceState.RECORDING && state.recognizedText.isNotBlank()) {
+                    RecordingStrip(text = state.recognizedText, onStop = onMicClick)
+                }
 
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     items(state.players, key = { it.id }) { gp ->
                         PlayerCard(
                             gamePlayer = gp,
@@ -140,38 +130,13 @@ fun GameScreen(
                             onNameChange = { vm.updatePlayerName(gp.player.id, it) }
                         )
                     }
+                }
 
-                    if (state.activeGame != null) {
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = { showAddPlayer = true },
-                                    modifier = Modifier.weight(1f).height(48.dp),
-                                    border = BorderStroke(1.dp, Outline),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
-                                ) {
-                                    Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Добавить")
-                                }
-                                Button(
-                                    onClick = { showEndGame = true },
-                                    modifier = Modifier.height(48.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Primary,
-                                        contentColor = Surface
-                                    )
-                                ) {
-                                    Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Завершить")
-                                }
-                            }
-                        }
-                    }
+                if (state.activeGame != null) {
+                    GameActionBar(
+                        onAddPlayer = { showAddPlayer = true },
+                        onFinish = { showEndGame = true }
+                    )
                 }
             }
         }
@@ -180,7 +145,9 @@ fun GameScreen(
             message = state.snackbarMessage ?: "",
             isVisible = state.snackbarMessage != null,
             onDismiss = { vm.clearSnackbar() },
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (state.activeGame != null) 64.dp else 0.dp)
         )
     }
 
@@ -214,47 +181,118 @@ fun GameScreen(
 }
 
 @Composable
-private fun NoGamePlaceholder(onStart: () -> Unit) {
-    Column(
-        modifier = Modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(PrimaryContainer),
-            contentAlignment = Alignment.Center
+private fun NoGameContent(onStart: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            CardStack()
+            Button(
+                onClick = onStart,
+                modifier = Modifier.height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface)
+            ) {
+                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Начать игру")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardStack() {
+    Box(
+        modifier = Modifier.size(width = 168.dp, height = 220.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CardLayer(rotation = -7f, x = (-12).dp, y = 16.dp)
+        CardLayer(rotation = 5f, x = 12.dp, y = 8.dp)
+        CardLayer(rotation = 0f, x = 0.dp, y = 0.dp) {
             Icon(
                 Icons.Default.Casino,
                 contentDescription = null,
                 tint = Primary,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(56.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun CardLayer(
+    rotation: Float,
+    x: Dp,
+    y: Dp,
+    content: @Composable () -> Unit = {}
+) {
+    Box(
+        modifier = Modifier
+            .size(width = 140.dp, height = 190.dp)
+            .offset(x = x, y = y)
+            .rotate(rotation)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Surface)
+            .border(1.dp, Outline, RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun RecordingStrip(text: String, onStop: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SurfaceVariant)
+            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).background(VoiceRecording, CircleShape))
+        Spacer(Modifier.width(8.dp))
         Text(
-            text = "Партия ещё не начата",
-            style = MaterialTheme.typography.headlineSmall,
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
             color = OnBackground,
-            textAlign = TextAlign.Center
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
-        Text(
-            text = "Добавьте игроков и начните новую игру — уровни, раса и класс будут под рукой.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = OnSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(4.dp))
-        Button(
-            onClick = onStart,
-            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface),
-            shape = RoundedCornerShape(12.dp)
+        IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Default.Stop, contentDescription = "Остановить запись", tint = VoiceRecording)
+        }
+    }
+}
+
+@Composable
+private fun GameActionBar(onAddPlayer: () -> Unit, onFinish: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        OutlinedButton(
+            onClick = onAddPlayer,
+            modifier = Modifier.weight(1f).height(48.dp),
+            border = BorderStroke(1.dp, Outline),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
         ) {
-            Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Начать игру")
+            Text("Добавить")
+        }
+        Button(
+            onClick = onFinish,
+            modifier = Modifier.height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface)
+        ) {
+            Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Завершить")
         }
     }
 }

@@ -29,9 +29,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.munchkin.tracker.R
 import com.munchkin.tracker.domain.model.*
 import com.munchkin.tracker.ui.theme.*
 
@@ -166,14 +168,9 @@ fun PlayerCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "УРОВЕНЬ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant
-                )
-                Spacer(Modifier.weight(1f))
                 StepButton(
                     icon = Icons.Default.Remove,
                     description = "Понизить уровень",
@@ -209,22 +206,18 @@ fun PlayerCard(
             HorizontalDivider(color = Outline.copy(alpha = 0.8f))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "СИЛА",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant
-                )
-                Spacer(Modifier.weight(1f))
+                PowerIcon(gamePlayer.player.power)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = gamePlayer.player.power.toString(),
                     style = MaterialTheme.typography.titleLarge,
                     color = OnBackground
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.weight(1f))
                 StepButton(
                     icon = Icons.Default.Remove,
                     description = "Понизить силу",
-                    enabled = gamePlayer.player.power > 0,
+                    enabled = gamePlayer.player.power > gamePlayer.currentLevel,
                     onClick = onPowerDecrement
                 )
                 Spacer(Modifier.width(4.dp))
@@ -274,6 +267,22 @@ private fun StepButton(
     ) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
+}
+
+@Composable
+private fun PowerIcon(power: Int) {
+    val iconRes = when {
+        power >= 30 -> R.drawable.ic_power_mace
+        power >= 20 -> R.drawable.ic_power_axe
+        power >= 10 -> R.drawable.ic_power_sword
+        else -> R.drawable.ic_power_dagger
+    }
+    Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = OnSurfaceVariant,
+        modifier = Modifier.size(20.dp)
+    )
 }
 
 @Composable
