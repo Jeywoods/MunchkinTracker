@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -29,6 +31,9 @@ fun AddPlayerDialog(
     var name by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf(Gender.MALE) }
     var tab by remember { mutableIntStateOf(0) }
+    val duplicateName = name.isNotBlank() && existingPlayers.any {
+        it.name.equals(name.trim(), ignoreCase = true)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -77,7 +82,12 @@ fun AddPlayerDialog(
                     if (available.isEmpty()) {
                         Text("Нет доступных игроков", color = OnSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 240.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             available.forEach { player ->
                                 Row(
                                     modifier = Modifier
@@ -110,12 +120,21 @@ fun AddPlayerDialog(
                         onValueChange = { name = it },
                         label = { Text("Имя игрока") },
                         singleLine = true,
+                        isError = duplicateName,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Primary,
                             focusedLabelColor = Primary
                         )
                     )
+
+                    if (duplicateName) {
+                        Text(
+                            "Игрок с таким именем уже есть",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LevelDown
+                        )
+                    }
 
                     Text("Пол", style = MaterialTheme.typography.labelMedium, color = OnSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,12 +162,12 @@ fun AddPlayerDialog(
             AnimatedVisibility(tab == 1) {
                 TextButton(
                     onClick = {
-                        if (name.isNotBlank()) {
+                        if (name.isNotBlank() && !duplicateName) {
                             onCreateNew(name.trim(), gender)
                             onDismiss()
                         }
                     },
-                    enabled = name.isNotBlank()
+                    enabled = name.isNotBlank() && !duplicateName
                 ) {
                     Text("Добавить", color = Primary)
                 }
