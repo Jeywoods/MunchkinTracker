@@ -9,9 +9,6 @@ interface GamePlayerDao {
     @Query("SELECT * FROM game_players WHERE game_id = :gameId")
     fun getGamePlayers(gameId: Long): Flow<List<GamePlayerEntity>>
 
-    @Query("SELECT * FROM game_players WHERE game_id = :gameId")
-    suspend fun getGamePlayersOnce(gameId: Long): List<GamePlayerEntity>
-
     @Query("SELECT * FROM game_players WHERE id = :id")
     suspend fun getById(id: Long): GamePlayerEntity?
 

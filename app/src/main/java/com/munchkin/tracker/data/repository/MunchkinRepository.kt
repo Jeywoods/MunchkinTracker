@@ -6,7 +6,6 @@ import com.munchkin.tracker.data.dao.*
 import com.munchkin.tracker.data.entity.*
 import com.munchkin.tracker.domain.model.*
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -172,26 +171,6 @@ class MunchkinRepository @Inject constructor(
             if (gamesForPlayer.isEmpty()) 1.0 else gamesForPlayer.sumOf { it.currentLevel }.toDouble() / gamesForPlayer.size)
     }
 
-
-    suspend fun exportGamesCsv(): String {
-        val sb = StringBuilder().appendLine("id,date,duration_min,win_level,winner")
-        gameDao.getAllGames().first().forEach { game ->
-            val players = gamePlayerDao.getGamePlayersOnce(game.id)
-            val winner = players.find { it.isWinner }
-            val winnerPlayer = winner?.let { playerDao.getPlayerById(it.playerId) }
-            sb.appendLine("${game.id},${game.date},${game.duration / 60000},${game.winLevel},${winnerPlayer?.name ?: ""}")
-        }
-        return sb.toString()
-    }
-
-    suspend fun exportStatsCsv(): String {
-        val sb = StringBuilder().appendLine("player_id,name,gender,wins,total_games,max_level")
-        playerDao.getAllPlayers().first().forEach { p ->
-            val stats = getPlayerStats(p.id)
-            if (stats != null) sb.appendLine("${p.id},${p.name},${p.gender},${stats.wins},${stats.totalGames},${stats.maxLevel}")
-        }
-        return sb.toString()
-    }
 
     suspend fun deleteGame(gameId: Long) = gameDao.deleteGame(gameId)
 

@@ -18,7 +18,6 @@ data class StatsUiState(
     val summary: StatsSummary? = null,
     val recentGames: List<Game> = emptyList(),
     val isLoading: Boolean = true,
-    val csvContent: String? = null,
     val winsByClass: Map<String, Int> = emptyMap(),
     val winsByRace: Map<String, Int> = emptyMap(),
     val genderDistribution: Map<String, Int> = emptyMap(),
@@ -87,15 +86,6 @@ class StatisticsViewModel @Inject constructor(
         if (gameId == null) return flowOf(emptyList())
         return repo.getGamePlayers(gameId)
     }
-
-    fun exportStats() {
-        viewModelScope.launch {
-            val csv = repo.exportStatsCsv()
-            _state.update { it.copy(csvContent = csv) }
-        }
-    }
-
-    fun clearCsv() { _state.update { it.copy(csvContent = null) } }
 
     fun deleteGame(game: Game) {
         viewModelScope.launch {
