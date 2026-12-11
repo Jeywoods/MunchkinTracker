@@ -19,5 +19,11 @@ data class GamePlayerEntity(
     @ColumnInfo(name = "game_id") val gameId: Long,
     @ColumnInfo(name = "player_id") val playerId: Long,
     @ColumnInfo(name = "current_level") val currentLevel: Int = 1,
-    @ColumnInfo(name = "is_winner") val isWinner: Boolean = false
+    @ColumnInfo(name = "is_winner") val isWinner: Boolean = false,
+    val race1: String? = null,
+    val race2: String? = null,
+    val class1: String? = null,
+    val class2: String? = null,
+    val power: Int? = null,
+    val gender: String? = null
 )

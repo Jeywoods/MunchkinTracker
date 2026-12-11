@@ -2,6 +2,7 @@ package com.munchkin.tracker.di
 
 import android.content.Context
 import androidx.room.Room
+import com.munchkin.tracker.data.MIGRATION_2_3
 import com.munchkin.tracker.data.MunchkinDatabase
 import com.munchkin.tracker.data.dao.*
 import dagger.Module
@@ -19,7 +20,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext ctx: Context): MunchkinDatabase =
         Room.databaseBuilder(ctx, MunchkinDatabase::class.java, "munchkin.db")
-            .fallbackToDestructiveMigration()
+            .addMigrations(MIGRATION_2_3)
             .build()
 
     @Provides fun providePlayerDao(db: MunchkinDatabase): PlayerDao = db.playerDao()

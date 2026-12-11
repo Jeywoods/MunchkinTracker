@@ -12,6 +12,9 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE is_active = 1 LIMIT 1")
     fun getActiveGame(): Flow<GameEntity?>
 
+    @Query("SELECT is_active FROM games WHERE id = :gameId")
+    suspend fun isGameActive(gameId: Long): Boolean?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGame(game: GameEntity): Long
 

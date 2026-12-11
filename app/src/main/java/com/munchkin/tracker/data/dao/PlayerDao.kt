@@ -21,6 +21,9 @@ interface PlayerDao {
     @Update
     suspend fun updatePlayer(player: PlayerEntity)
 
+    @Query("UPDATE players SET power = :power WHERE id = :id")
+    suspend fun updatePower(id: Long, power: Int)
+
     @Delete
     suspend fun deletePlayer(player: PlayerEntity)
 

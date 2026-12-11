@@ -24,9 +24,20 @@ interface GamePlayerDao {
     @Query("UPDATE game_players SET is_winner = 1 WHERE id = :id")
     suspend fun setWinner(id: Long)
 
-    @Query("""SELECT gp.* FROM game_players gp INNER JOIN players p ON p.id = gp.player_id WHERE p.name LIKE :nameLike AND gp.game_id = :gameId LIMIT 1""")
-    suspend fun findByPlayerName(gameId: Long, nameLike: String): GamePlayerEntity?
-
-    @Query("""SELECT gp.* FROM game_players gp WHERE gp.player_id = :playerId ORDER BY gp.id DESC""")
+    @Query("""SELECT gp.* FROM game_players gp INNER JOIN games g ON g.id = gp.game_id WHERE gp.player_id = :playerId AND g.is_active = 0 ORDER BY gp.id DESC""")
     suspend fun getGamesByPlayer(playerId: Long): List<GamePlayerEntity>
+
+    @Query(
+        """
+        UPDATE game_players SET
+            race1 = (SELECT race1 FROM players WHERE players.id = game_players.player_id),
+            race2 = (SELECT race2 FROM players WHERE players.id = game_players.player_id),
+            class1 = (SELECT class1 FROM players WHERE players.id = game_players.player_id),
+            class2 = (SELECT class2 FROM players WHERE players.id = game_players.player_id),
+            power = (SELECT power FROM players WHERE players.id = game_players.player_id),
+            gender = (SELECT gender FROM players WHERE players.id = game_players.player_id)
+        WHERE game_id = :gameId
+        """
+    )
+    suspend fun snapshotFromPlayers(gameId: Long)
 }

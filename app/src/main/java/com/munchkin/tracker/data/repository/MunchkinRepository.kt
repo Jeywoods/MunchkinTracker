@@ -1,5 +1,7 @@
 package com.munchkin.tracker.data.repository
 
+import androidx.room.withTransaction
+import com.munchkin.tracker.data.MunchkinDatabase
 import com.munchkin.tracker.data.dao.*
 import com.munchkin.tracker.data.entity.*
 import com.munchkin.tracker.domain.model.*
@@ -11,6 +13,7 @@ import javax.inject.Singleton
 
 @Singleton
 class MunchkinRepository @Inject constructor(
+    private val db: MunchkinDatabase,
     private val playerDao: PlayerDao,
     private val gameDao: GameDao,
     private val gamePlayerDao: GamePlayerDao,
@@ -28,25 +31,35 @@ class MunchkinRepository @Inject constructor(
 
     suspend fun updatePlayer(player: Player) = playerDao.updatePlayer(player.toEntity())
 
+    suspend fun updatePlayerPower(playerId: Long, power: Int) = playerDao.updatePower(playerId, power)
+
 
     suspend fun deletePlayer(player: Player) = playerDao.deletePlayer(player.toEntity())
 
     fun getActiveGame(): Flow<Game?> = gameDao.getActiveGame().map { it?.toDomain() }
     fun getAllGames(): Flow<List<Game>> = gameDao.getAllGames().map { list -> list.map { it.toDomain() } }
 
-    suspend fun startNewGame(winLevel: Int = 10): Long = gameDao.insertGame(GameEntity(winLevel = winLevel))
+    suspend fun startNewGame(winLevel: Int = 10, playerIds: List<Long> = emptyList()): Long =
+        db.withTransaction {
+            val gameId = gameDao.insertGame(GameEntity(winLevel = winLevel))
+            playerIds.forEach { addPlayerToGame(gameId, it) }
+            gameId
+        }
 
-    suspend fun finishGame(gameId: Long, winnerIds: List<Long>, durationMs: Long) {
-        gameDao.finishGame(gameId, durationMs)
-        winnerIds.forEach { gamePlayerDao.setWinner(it) }
-    }
+    suspend fun finishGame(gameId: Long, winnerIds: List<Long>, durationMs: Long) =
+        db.withTransaction {
+            gamePlayerDao.snapshotFromPlayers(gameId)
+            gameDao.finishGame(gameId, durationMs)
+            winnerIds.forEach { gamePlayerDao.setWinner(it) }
+        }
 
 
     fun getGamePlayers(gameId: Long): Flow<List<GamePlayer>> =
         gamePlayerDao.getGamePlayers(gameId).map { list ->
+            val isActive = gameDao.isGameActive(gameId) ?: false
             list.map { gp ->
                 val player = playerDao.getPlayerById(gp.playerId)?.toDomain() ?: return@map null
-                gp.toDomain(player)
+                gp.toDomain(player, useSnapshot = !isActive)
             }.filterNotNull()
         }
 
@@ -62,12 +75,6 @@ class MunchkinRepository @Inject constructor(
     suspend fun updateLevel(gamePlayerId: Long, oldLevel: Int, newLevel: Int, source: String) {
         gamePlayerDao.updateLevel(gamePlayerId, newLevel)
         levelChangeDao.insertChange(LevelChangeEntity(gamePlayerId = gamePlayerId, oldLevel = oldLevel, newLevel = newLevel, source = source))
-    }
-
-    suspend fun findGamePlayerByName(gameId: Long, name: String): GamePlayer? {
-        val gp = gamePlayerDao.findByPlayerName(gameId, "%$name%") ?: return null
-        val player = playerDao.getPlayerById(gp.playerId)?.toDomain() ?: return null
-        return gp.toDomain(player)
     }
 
     fun getLevelChanges(gameId: Long): Flow<List<LevelChange>> =
@@ -191,6 +198,22 @@ class MunchkinRepository @Inject constructor(
     private fun PlayerEntity.toDomain() = Player(id, name, genderFromString(gender), power, race1, race2, class1, class2, createdAt)
     private fun Player.toEntity() = PlayerEntity(id, name, gender.name.lowercase(), power, race1, race2, class1, class2, createdAt)
     private fun GameEntity.toDomain() = Game(id, date, duration, isActive, winLevel)
-    private fun GamePlayerEntity.toDomain(player: Player) = GamePlayer(id, gameId, player, currentLevel, isWinner)
+    private fun GamePlayerEntity.toDomain(player: Player, useSnapshot: Boolean): GamePlayer {
+        val effective = if (useSnapshot) player.copy(
+            race1 = race1,
+            race2 = race2,
+            class1 = class1,
+            class2 = class2,
+            power = power ?: player.power,
+            gender = gender?.let { genderFromString(it) } ?: player.gender
+        ) else player
+        return GamePlayer(
+            id = id,
+            gameId = gameId,
+            player = effective,
+            currentLevel = currentLevel,
+            isWinner = isWinner
+        )
+    }
     private fun genderFromString(s: String) = when (s.lowercase()) { "male" -> Gender.MALE; "female" -> Gender.FEMALE; else -> Gender.MALE }
 }

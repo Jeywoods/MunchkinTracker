@@ -7,8 +7,8 @@ import com.munchkin.tracker.data.entity.*
 
 @Database(
     entities = [PlayerEntity::class, GameEntity::class, GamePlayerEntity::class, LevelChangeEntity::class],
-    version = 2,
-    exportSchema = false
+    version = 3,
+    exportSchema = true
 )
 abstract class MunchkinDatabase : RoomDatabase() {
     abstract fun playerDao(): PlayerDao
