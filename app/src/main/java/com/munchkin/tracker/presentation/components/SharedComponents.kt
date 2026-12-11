@@ -65,7 +65,7 @@ fun VoiceIndicator(
         IconButton(
             onClick = onMicClick,
             modifier = Modifier
-                .size(40.dp)
+                .size(48.dp)
                 .scale(pulseScale)
                 .background(indicatorColor.copy(alpha = 0.15f), CircleShape)
         ) {
@@ -80,10 +80,10 @@ fun VoiceIndicator(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = when (voiceState) {
-                    VoiceState.SLEEPING -> "👂 Ожидание"
-                    VoiceState.ACTIVE -> "✅ Активен"
-                    VoiceState.RECORDING -> "🎤 Запись..."
-                    VoiceState.ERROR -> "⚠️ Ошибка"
+                    VoiceState.SLEEPING -> "Ожидание"
+                    VoiceState.ACTIVE -> "Слушаю"
+                    VoiceState.RECORDING -> "Запись…"
+                    VoiceState.ERROR -> "Ошибка распознавания"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = indicatorColor

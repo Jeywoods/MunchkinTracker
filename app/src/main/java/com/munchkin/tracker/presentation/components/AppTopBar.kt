@@ -18,34 +18,39 @@ fun AppTopBar(
 ) {
     Surface(
         color = Surface,
-        modifier = Modifier.fillMaxWidth().height(64.dp)
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
-                        tint = OnBackground
-                    )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад",
+                            tint = OnBackground
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
-            } else {
-                Spacer(modifier = Modifier.width(10.dp))
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = OnBackground,
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                    maxLines = 1
+                )
+
+                actions()
             }
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = OnBackground,
-                modifier = Modifier.padding(start = 10.dp).weight(1f)
-            )
-
-            actions()
+            HorizontalDivider(color = Outline, thickness = 1.dp)
         }
     }
 }

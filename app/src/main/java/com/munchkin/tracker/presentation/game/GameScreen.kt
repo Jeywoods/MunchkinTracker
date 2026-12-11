@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -19,18 +21,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.munchkin.tracker.domain.model.Gender
+import com.munchkin.tracker.domain.model.Player
 import com.munchkin.tracker.domain.model.VoiceState
 import com.munchkin.tracker.presentation.components.AppTopBar
 import com.munchkin.tracker.presentation.components.GameTimer
-import com.munchkin.tracker.presentation.components.MagicCircleBackground
 import com.munchkin.tracker.presentation.components.NotificationCard
 import com.munchkin.tracker.presentation.components.VoiceIndicator
 import com.munchkin.tracker.presentation.players.PlayerManagementViewModel
@@ -55,6 +56,15 @@ fun GameScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted -> if (granted) vm.startVoiceListening() }
 
+    val onMicClick: () -> Unit = {
+        when {
+            state.voiceState == VoiceState.RECORDING -> vm.stopVoiceListening()
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+                vm.startVoiceListening()
+            else -> permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Background)) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppTopBar(
@@ -63,8 +73,15 @@ fun GameScreen(
                     if (state.activeGame != null) {
                         GameTimer(state.timerSeconds)
                         Spacer(Modifier.width(8.dp))
-                        IconButton(onClick = { vm.undoLastAction() }) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, "Отменить", tint = OnSurfaceVariant)
+                        IconButton(
+                            onClick = { vm.undoLastAction() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = "Отменить последнее действие",
+                                tint = OnSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -75,17 +92,7 @@ fun GameScreen(
                     voiceState = state.voiceState,
                     recognizedText = state.recognizedText,
                     amplitude = amplitude,
-                    onMicClick = {
-                        if (state.voiceState == VoiceState.RECORDING) {
-                            vm.stopVoiceListening()
-                        } else {
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                vm.startVoiceListening()
-                            } else {
-                                permLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
-                        }
-                    },
+                    onMicClick = onMicClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -105,51 +112,63 @@ fun GameScreen(
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(vertical = 16.dp)
+                    contentPadding = PaddingValues(vertical = 12.dp)
                 ) {
                     item {
                         VoiceIndicator(
                             voiceState = state.voiceState,
                             recognizedText = state.recognizedText,
                             amplitude = amplitude,
-                            onMicClick = {
-                                if (state.voiceState == VoiceState.RECORDING) {
-                                    vm.stopVoiceListening()
-                                } else {
-                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                        vm.startVoiceListening()
-                                    } else {
-                                        permLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    }
-                                }
-                            },
+                            onMicClick = onMicClick,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
 
                     items(state.players, key = { it.id }) { gp ->
-                        val flash = state.lastFlash[gp.id]
                         PlayerCard(
                             gamePlayer = gp,
                             winLevel = state.activeGame?.winLevel ?: 10,
-                            flashPositive = flash,
+                            flashPositive = state.lastFlash[gp.id],
                             onIncrement = { vm.changeLevel(gp, 1) },
                             onDecrement = { vm.changeLevel(gp, -1) },
                             onPowerIncrement = { vm.changePower(gp.player.id, 1) },
                             onPowerDecrement = { vm.changePower(gp.player.id, -1) },
                             onGenderChange = { vm.updatePlayerGender(gp.player.id, it) },
-                            onPlayerUpdate = { p, r1, r2, c1, c2 -> vm.updatePlayerDetails(gp.player.id, p, r1, r2, c1, c2) },
+                            onPlayerUpdate = { p, r1, r2, c1, c2 ->
+                                vm.updatePlayerDetails(gp.player.id, p, r1, r2, c1, c2)
+                            },
                             onNameChange = { vm.updatePlayerName(gp.player.id, it) }
                         )
                     }
 
                     if (state.activeGame != null) {
                         item {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { showAddPlayer = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary), border = androidx.compose.foundation.BorderStroke(1.dp, Primary.copy(alpha = 0.5f))) {
-                                    Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Добавить игрока")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { showAddPlayer = true },
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    border = BorderStroke(1.dp, Outline),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
+                                ) {
+                                    Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Добавить")
                                 }
-                                Button(onClick = { showEndGame = true }, colors = ButtonDefaults.buttonColors(containerColor = Secondary, contentColor = Background)) { Text("🏆", fontSize = 18.sp) }
+                                Button(
+                                    onClick = { showEndGame = true },
+                                    modifier = Modifier.height(48.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Primary,
+                                        contentColor = Surface
+                                    )
+                                ) {
+                                    Icon(Icons.Default.EmojiEvents, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Завершить")
+                                }
                             }
                         }
                     }
@@ -166,53 +185,83 @@ fun GameScreen(
     }
 
     if (showAddPlayer) {
-        AddPlayerDialog(existingPlayers = playerState.players, activePlayerIds = state.players.map { it.player.id }.toSet(),
-            onAddExisting = { pid -> if (state.activeGame != null) vm.addPlayerToCurrentGame(pid) else showNewGameConfirm = true },
-            onCreateNew = { n, g -> vm.createAndAddPlayer(n, g) }, onDismiss = { showAddPlayer = false })
+        AddPlayerDialog(
+            existingPlayers = playerState.players,
+            activePlayerIds = state.players.map { it.player.id }.toSet(),
+            onAddExisting = { pid ->
+                if (state.activeGame != null) vm.addPlayerToCurrentGame(pid) else showNewGameConfirm = true
+            },
+            onCreateNew = { n, g -> vm.createAndAddPlayer(n, g) },
+            onDismiss = { showAddPlayer = false }
+        )
     }
     if (showEndGame && state.players.isNotEmpty()) {
-        EndGameDialog(players = state.players, winLevel = state.activeGame?.winLevel ?: 10,
-            onConfirm = { vm.finishGame(it); showEndGame = false }, onDismiss = { showEndGame = false })
+        EndGameDialog(
+            players = state.players,
+            winLevel = state.activeGame?.winLevel ?: 10,
+            onConfirm = { vm.finishGame(it); showEndGame = false },
+            onDismiss = { showEndGame = false }
+        )
     }
     if (showNewGameConfirm) {
-        NewGameSetupDialog(allPlayers = playerState.players,
+        NewGameSetupDialog(
+            allPlayers = playerState.players,
             onStart = { ids, wl -> vm.startNewGame(ids, wl); showNewGameConfirm = false },
-            onCreatePlayer = { n, g -> playerVm.addPlayer(n, g) }, onDismiss = { showNewGameConfirm = false })
+            onCreatePlayer = { n, g -> playerVm.addPlayer(n, g) },
+            onDismiss = { showNewGameConfirm = false }
+        )
     }
 }
 
 @Composable
 private fun NoGamePlaceholder(onStart: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = Modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        MagicCircleBackground()
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(PrimaryContainer),
+            contentAlignment = Alignment.Center
         ) {
-            Text("⚔️", fontSize = 56.sp)
-            Text("Нет активной игры", style = MaterialTheme.typography.headlineSmall, color = OnBackground)
-            Text("Нажмите кнопку ниже, чтобы начать новую игру",
-                style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
-            Button(
-                onClick = onStart,
-                colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Background),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Новая игра", fontWeight = FontWeight.Bold)
-            }
+            Icon(
+                Icons.Default.Casino,
+                contentDescription = null,
+                tint = Primary,
+                modifier = Modifier.size(40.dp)
+            )
+        }
+        Text(
+            text = "Партия ещё не начата",
+            style = MaterialTheme.typography.headlineSmall,
+            color = OnBackground,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "Добавьте игроков и начните новую игру — уровни, раса и класс будут под рукой.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = OnSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(4.dp))
+        Button(
+            onClick = onStart,
+            colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Начать игру")
         }
     }
 }
 
 @Composable
 private fun NewGameSetupDialog(
-    allPlayers: List<com.munchkin.tracker.domain.model.Player>,
+    allPlayers: List<Player>,
     onStart: (List<Long>, Int) -> Unit,
     onCreatePlayer: (String, Gender) -> Unit,
     onDismiss: () -> Unit
@@ -224,12 +273,13 @@ private fun NewGameSetupDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceBright,
+        containerColor = Surface,
+        shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth(),
-        title = { Text("⚔️ Новая игра") },
+        title = { Text("Новая игра", style = MaterialTheme.typography.titleLarge, color = OnBackground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Выберите игроков:", color = OnSurfaceVariant)
+                Text("Кто играет", style = MaterialTheme.typography.labelMedium, color = OnSurfaceVariant)
 
                 LazyColumn(
                     modifier = Modifier
@@ -237,14 +287,14 @@ private fun NewGameSetupDialog(
                         .heightIn(max = 240.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(allPlayers) { player ->
+                    items(allPlayers, key = { it.id }) { player ->
                         val isSelected = player.id in selectedIds
                         val canSelect = selectedIds.size < 10 || isSelected
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(if (isSelected) PrimaryContainer else SurfaceVariant)
                                 .then(
                                     if (canSelect) Modifier.clickable {
@@ -252,7 +302,7 @@ private fun NewGameSetupDialog(
                                         else selectedIds + player.id
                                     } else Modifier
                                 )
-                                .padding(8.dp),
+                                .padding(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
@@ -269,9 +319,16 @@ private fun NewGameSetupDialog(
                             Text(
                                 player.name,
                                 modifier = Modifier.weight(1f),
-                                color = if (canSelect) OnBackground else OnSurfaceVariant
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (canSelect) OnBackground else OnSurfaceVariant,
+                                maxLines = 1
                             )
-                            Text(player.gender.icon, color = OnSurfaceVariant)
+                            Icon(
+                                imageVector = if (player.gender == Gender.MALE) Icons.Default.Male else Icons.Default.Female,
+                                contentDescription = player.gender.label,
+                                tint = if (player.gender == Gender.MALE) MaleColor else FemaleColor,
+                                modifier = Modifier.size(18.dp).padding(end = 4.dp)
+                            )
                         }
                     }
                 }
@@ -285,10 +342,10 @@ private fun NewGameSetupDialog(
                 }
 
                 HorizontalDivider(color = Outline)
-                Text("Добавить нового:", color = OnSurfaceVariant)
+                Text("Добавить нового", style = MaterialTheme.typography.labelMedium, color = OnSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        newPlayerName,
+                        value = newPlayerName,
                         onValueChange = {
                             newPlayerName = it
                             nameError = null
@@ -299,20 +356,23 @@ private fun NewGameSetupDialog(
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Primary)
                     )
-                    IconButton(onClick = {
-                        if (newPlayerName.isNotBlank()) {
-                            val nameExists = allPlayers.any {
-                                it.name.equals(newPlayerName.trim(), ignoreCase = true)
+                    IconButton(
+                        onClick = {
+                            if (newPlayerName.isNotBlank()) {
+                                val nameExists = allPlayers.any {
+                                    it.name.equals(newPlayerName.trim(), ignoreCase = true)
+                                }
+                                if (!nameExists) {
+                                    onCreatePlayer(newPlayerName.trim(), newPlayerGender)
+                                    newPlayerName = ""
+                                    nameError = null
+                                } else {
+                                    nameError = "Игрок с таким именем уже существует"
+                                }
                             }
-                            if (!nameExists) {
-                                onCreatePlayer(newPlayerName.trim(), newPlayerGender)
-                                newPlayerName = ""
-                                nameError = null
-                            } else {
-                                nameError = "Игрок с таким именем уже существует"
-                            }
-                        }
-                    }) {
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(Icons.Default.Add, "Добавить", tint = Primary)
                     }
                 }
@@ -329,11 +389,13 @@ private fun NewGameSetupDialog(
             Button(
                 onClick = { onStart(selectedIds.toList(), 10) },
                 enabled = selectedIds.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Background)
+                colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = Surface)
             ) {
                 Text("Начать игру")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = OnSurfaceVariant) } }
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена", color = OnSurfaceVariant) }
+        }
     )
 }
