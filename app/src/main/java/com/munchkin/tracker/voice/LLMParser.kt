@@ -140,8 +140,6 @@ $playersList
             val response = client.newCall(request).execute()
             val responseBody = response.body?.string() ?: ""
 
-            Log.d(TAG, "LLM Response: $responseBody")
-
             if (response.isSuccessful) {
                 val openRouterResponse = gson.fromJson(responseBody, OpenRouterResponse::class.java)
                 val content = openRouterResponse.choices.firstOrNull()?.message?.content ?: ""
@@ -155,10 +153,9 @@ $playersList
                 }
 
                 val llmResponse = gson.fromJson(json, LLMResponse::class.java)
-                Log.i(TAG, "Parsed ${llmResponse.actions.size} actions: ${llmResponse.actions}")
                 llmResponse.actions
             } else {
-                Log.e(TAG, "API Error: ${response.code} - $responseBody")
+                Log.e(TAG, "API error ${response.code}")
                 emptyList()
             }
         } catch (e: IOException) {

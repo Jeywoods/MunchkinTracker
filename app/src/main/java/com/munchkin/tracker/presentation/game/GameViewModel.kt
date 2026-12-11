@@ -18,6 +18,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 data class GameUiState(
@@ -45,9 +47,12 @@ class GameViewModel @Inject constructor(
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
     private var timerJob: Job? = null
+    private var playersJob: Job? = null
+    private var hotwordJob: Job? = null
     private var gameStartMs = 0L
     private var ttsEnabled = true
     private var alwaysListenEnabled = false
+    private val persistMutex = Mutex()
     private val globalUndoStack = mutableListOf<suspend () -> Unit>()
     private val playerUndoStacks = mutableMapOf<Long, MutableList<suspend () -> Unit>>()
 
@@ -79,10 +84,10 @@ class GameViewModel @Inject constructor(
 
     private fun startHotwordDetection() {
         hotwordManager.start()
-        viewModelScope.launch {
+        if (hotwordJob != null) return
+        hotwordJob = viewModelScope.launch {
             hotwordManager.hotwordDetected.collect { detected ->
                 if (detected) {
-                    Log.d("GameVM", "Hotword detected!")
                     hotwordManager.stop()
                     delay(800)
                     if (ttsEnabled) voiceManager.speak("Слушаю")
@@ -109,7 +114,6 @@ class GameViewModel @Inject constructor(
             }
         }
     }
-    private var playersJob: Job? = null
 
     private fun observePlayers(gameId: Long) {
         playersJob?.cancel()
@@ -139,14 +143,19 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             voiceManager.voiceState.collect { vs ->
                 _state.update { it.copy(voiceState = vs) }
+                if (vs == VoiceState.ERROR && alwaysListenEnabled) {
+                    viewModelScope.launch { restartHotwordIfNeeded() }
+                }
             }
         }
         viewModelScope.launch {
             voiceManager.recognizedText.collect { text ->
                 _state.update { s -> s.copy(recognizedText = text) }
-                if (text.isNotBlank()) {
-                    processWithLLM(text)
-                }
+            }
+        }
+        viewModelScope.launch {
+            voiceManager.commands.collect { text ->
+                if (text.isBlank()) restartHotwordIfNeeded() else processWithLLM(text)
             }
         }
     }
@@ -157,17 +166,10 @@ class GameViewModel @Inject constructor(
                 "${it.player.name} (сила ${it.player.power}, уровень ${it.currentLevel}, раса ${it.player.race1 ?: "нет"}, класс ${it.player.class1 ?: "нет"})"
             }
             val actions = llmParser.parseCommand(text, players)
-            if (actions.isEmpty()) {
-                Log.d("GameVM", "LLM returned no actions")
-                restartHotwordIfNeeded()
-                return
-            }
+            if (actions.isEmpty()) return
+
             actions.forEach { action ->
-                Log.d("GameVM", "Processing action: ${action.type} player=${action.player} value=${action.value}")
-                var gp = findPlayerByName(action.player) ?: run {
-                    Log.w("GameVM", "Player not found: ${action.player}")
-                    return@forEach
-                }
+                var gp = findPlayerByName(action.player) ?: return@forEach
                 when (action.type) {
                     "set_power" -> {
                         val power = (action.value as? Double)?.toInt() ?: return@forEach
@@ -183,7 +185,7 @@ class GameViewModel @Inject constructor(
                     }
                     "set_race2" -> {
                         val race = action.value as? String ?: return@forEach
-                        if (race.isNotBlank() && race == gp.player.race1) { Log.w("GameVM", "Skipping duplicate race2: $race"); return@forEach }
+                        if (race.isNotBlank() && race == gp.player.race1) return@forEach
                         val updated = gp.player.copy(race2 = race.ifBlank { null })
                         applyPlayerUpdate(gp.player.id, updated)
                         gp = gp.copy(player = updated)
@@ -196,7 +198,7 @@ class GameViewModel @Inject constructor(
                     }
                     "set_class2" -> {
                         val cls = action.value as? String ?: return@forEach
-                        if (cls.isNotBlank() && cls == gp.player.class1) { Log.w("GameVM", "Skipping duplicate class2: $cls"); return@forEach }
+                        if (cls.isNotBlank() && cls == gp.player.class1) return@forEach
                         val updated = gp.player.copy(class2 = cls.ifBlank { null })
                         applyPlayerUpdate(gp.player.id, updated)
                         gp = gp.copy(player = updated)
@@ -213,17 +215,16 @@ class GameViewModel @Inject constructor(
             }
             if (ttsEnabled) voiceManager.speak("Готово")
         } catch (e: Exception) {
-            Log.e("GameVM", "LLM error: ${e.message}", e)
+            Log.e("GameVM", "LLM error", e)
         } finally {
             restartHotwordIfNeeded()
         }
     }
 
     private suspend fun restartHotwordIfNeeded() {
-        if (alwaysListenEnabled) {
-            delay(500)
-            hotwordManager.start()
-        }
+        if (!alwaysListenEnabled) return
+        delay(500)
+        hotwordManager.start()
     }
 
     private fun findPlayerByName(name: String): GamePlayer? {
@@ -236,37 +237,86 @@ class GameViewModel @Inject constructor(
             action()
             val game = _state.value.activeGame ?: return@launch
             val players = repo.getGamePlayers(game.id).first()
-            _state.update { state -> state.copy(players = players.map { gp -> gp.copy(lastDelta = state.lastDeltas[gp.id] ?: 0) }, snackbarMessage = "Отменено") }
+            _state.update { state ->
+                state.copy(
+                    players = players.map { gp -> gp.copy(lastDelta = state.lastDeltas[gp.id] ?: 0) },
+                    snackbarMessage = "Отменено"
+                )
+            }
         }
     }
 
     fun changeLevel(gamePlayer: GamePlayer, delta: Int) {
-        val oldLevel = gamePlayer.currentLevel
-        val newLevel = (oldLevel + delta).coerceIn(1, 10)
+        val current = _state.value.players.find { it.id == gamePlayer.id } ?: return
+        val maxLevel = _state.value.activeGame?.winLevel ?: 10
+        val oldLevel = current.currentLevel
+        val newLevel = (oldLevel + delta).coerceIn(1, maxLevel)
         if (newLevel == oldLevel) return
-        val playerId = gamePlayer.player.id
-        viewModelScope.launch {
-            repo.updateLevel(gamePlayer.id, oldLevel, newLevel, "manual")
-            val newPower = (gamePlayer.player.power + delta).coerceIn(0, 50)
-            val updatedPlayer = gamePlayer.player.copy(power = newPower)
-            repo.updatePlayer(updatedPlayer)
-            flashCard(gamePlayer.id, delta > 0)
-            _state.update { s -> s.copy(players = s.players.map { gp -> if (gp.id == gamePlayer.id) gp.copy(lastDelta = delta, currentLevel = newLevel, player = updatedPlayer) else gp }, lastDeltas = s.lastDeltas + (gamePlayer.id to delta), snackbarMessage = "${gamePlayer.player.name}, уровень $newLevel") }
-            delay(2000)
-            _state.update { s -> s.copy(lastDeltas = s.lastDeltas - gamePlayer.id) }
+        val appliedDelta = newLevel - oldLevel
+        val updatedPlayer = current.player.copy(
+            power = (current.player.power + appliedDelta).coerceIn(0, 50)
+        )
+
+        _state.update { s ->
+            s.copy(
+                players = s.players.map { gp ->
+                    if (gp.id == current.id) {
+                        gp.copy(lastDelta = appliedDelta, currentLevel = newLevel, player = updatedPlayer)
+                    } else {
+                        gp
+                    }
+                },
+                lastDeltas = s.lastDeltas + (current.id to appliedDelta),
+                snackbarMessage = "${current.player.name}, уровень $newLevel"
+            )
         }
-        val undoAction: suspend () -> Unit = { repo.updateLevel(gamePlayer.id, newLevel, oldLevel, "undo"); repo.updatePlayer(gamePlayer.player.copy(power = gamePlayer.player.power - delta)) }
+        flashCard(current.id, appliedDelta > 0)
+
+        viewModelScope.launch {
+            persistMutex.withLock {
+                repo.updateLevel(current.id, oldLevel, newLevel, "manual")
+                repo.updatePlayerPower(current.player.id, updatedPlayer.power)
+            }
+            delay(2000)
+            _state.update { s -> s.copy(lastDeltas = s.lastDeltas - current.id) }
+        }
+
+        val undoAction: suspend () -> Unit = {
+            persistMutex.withLock {
+                repo.updateLevel(current.id, newLevel, oldLevel, "undo")
+                val fresh = _state.value.players.find { it.id == current.id }?.player
+                if (fresh != null) {
+                    repo.updatePlayerPower(fresh.id, (fresh.power - appliedDelta).coerceIn(0, 50))
+                }
+            }
+        }
         globalUndoStack.add(undoAction)
-        playerUndoStacks.getOrPut(playerId) { mutableListOf() }.add(undoAction)
+        playerUndoStacks.getOrPut(current.player.id) { mutableListOf() }.add(undoAction)
     }
 
-    fun setLevel(gamePlayer: GamePlayer, level: Int) = changeLevel(gamePlayer, level - gamePlayer.currentLevel)
+    fun setLevel(gamePlayer: GamePlayer, level: Int) =
+        changeLevel(gamePlayer, level - gamePlayer.currentLevel)
 
     fun changePower(playerId: Long, delta: Int) {
         val gp = _state.value.players.find { it.player.id == playerId } ?: return
         val newPower = (gp.player.power + delta).coerceIn(0, 50)
         if (newPower == gp.player.power) return
-        applyPlayerUpdate(playerId, gp.player.copy(power = newPower))
+        val oldPower = gp.player.power
+
+        _state.update { s ->
+            s.copy(players = s.players.map {
+                if (it.player.id == playerId) it.copy(player = it.player.copy(power = newPower)) else it
+            })
+        }
+        viewModelScope.launch {
+            persistMutex.withLock { repo.updatePlayerPower(playerId, newPower) }
+        }
+
+        val undoAction: suspend () -> Unit = {
+            persistMutex.withLock { repo.updatePlayerPower(playerId, oldPower) }
+        }
+        globalUndoStack.add(undoAction)
+        playerUndoStacks.getOrPut(playerId) { mutableListOf() }.add(undoAction)
     }
 
     fun updatePlayerGender(playerId: Long, newGender: Gender) {
@@ -277,31 +327,46 @@ class GameViewModel @Inject constructor(
 
     fun updatePlayerName(playerId: Long, newName: String) {
         val gp = _state.value.players.find { it.player.id == playerId } ?: return
-        if (gp.player.name == newName) return
-        applyPlayerUpdate(playerId, gp.player.copy(name = newName))
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty() || trimmed == gp.player.name) return
+        val taken = _state.value.players.any {
+            it.player.id != playerId && it.player.name.equals(trimmed, ignoreCase = true)
+        }
+        if (taken) {
+            _state.update { it.copy(snackbarMessage = "Игрок с таким именем уже есть") }
+            return
+        }
+        applyPlayerUpdate(playerId, gp.player.copy(name = trimmed))
     }
 
     fun updatePlayerDetails(playerId: Long, power: Int, race1: String?, race2: String?, class1: String?, class2: String?) {
         val gp = _state.value.players.find { it.player.id == playerId } ?: return
-        applyPlayerUpdate(playerId, gp.player.copy(power = power, race1 = race1, race2 = race2, class1 = class1, class2 = class2))
+        applyPlayerUpdate(
+            playerId,
+            gp.player.copy(power = power, race1 = race1, race2 = race2, class1 = class1, class2 = class2)
+        )
     }
 
     private fun applyPlayerUpdate(playerId: Long, updated: Player) {
         val oldPlayer = _state.value.players.find { it.player.id == playerId }?.player ?: return
-        viewModelScope.launch {
-            repo.updatePlayer(updated)
-            _state.update { s -> s.copy(players = s.players.map { if (it.player.id == playerId) it.copy(player = updated) else it }) }
+        _state.update { s ->
+            s.copy(players = s.players.map { if (it.player.id == playerId) it.copy(player = updated) else it })
         }
-        val undoAction: suspend () -> Unit = { repo.updatePlayer(oldPlayer) }
+        viewModelScope.launch {
+            persistMutex.withLock { repo.updatePlayer(updated) }
+        }
+        val undoAction: suspend () -> Unit = {
+            persistMutex.withLock { repo.updatePlayer(oldPlayer) }
+        }
         globalUndoStack.add(undoAction)
         playerUndoStacks.getOrPut(playerId) { mutableListOf() }.add(undoAction)
     }
 
     fun startNewGame(playerIds: List<Long>, winLevel: Int = 10) {
         viewModelScope.launch {
-            val gid = repo.startNewGame(winLevel)
-            playerIds.forEach { repo.addPlayerToGame(gid, it) }
-            globalUndoStack.clear(); playerUndoStacks.clear()
+            repo.startNewGame(winLevel, playerIds)
+            globalUndoStack.clear()
+            playerUndoStacks.clear()
             _state.update { it.copy(lastDeltas = emptyMap()) }
         }
     }
@@ -315,13 +380,17 @@ class GameViewModel @Inject constructor(
             if (winners.isNotEmpty()) repo.finishGame(g.id, winners.map { it.id }, durationMs)
             else repo.finishGame(g.id, listOf(selectedWinnerId), durationMs)
             timerJob?.cancel()
-            _state.update { it.copy(snackbarMessage = "Игра завершена! 🏆") }
-            delay(3000); clearSnackbar()
+            _state.update { it.copy(snackbarMessage = "Игра завершена") }
+            delay(3000)
+            clearSnackbar()
         }
     }
 
     fun addPlayerToCurrentGame(playerId: Long) {
-        viewModelScope.launch { val g = _state.value.activeGame ?: return@launch; repo.addPlayerToGame(g.id, playerId) }
+        viewModelScope.launch {
+            val g = _state.value.activeGame ?: return@launch
+            repo.addPlayerToGame(g.id, playerId)
+        }
     }
 
     fun createAndAddPlayer(name: String, gender: Gender) {
@@ -335,27 +404,28 @@ class GameViewModel @Inject constructor(
     fun clearSnackbar() { _state.update { it.copy(snackbarMessage = null) } }
 
     fun startVoiceListening() {
-        Log.d("GameVM", "startVoiceListening called, alwaysListenEnabled=$alwaysListenEnabled")
         if (alwaysListenEnabled) {
             hotwordManager.stop()
-            Log.d("GameVM", "Hotword stopped, waiting 300ms...")
             viewModelScope.launch {
                 delay(300)
-                Log.d("GameVM", "Calling voiceManager.startListening()")
                 voiceManager.startListening()
             }
         } else {
-            Log.d("GameVM", "Calling voiceManager.startListening() directly")
             voiceManager.startListening()
         }
     }
 
     private fun flashCard(gpId: Long, isPositive: Boolean) {
-        viewModelScope.launch { _state.update { it.copy(lastFlash = it.lastFlash + (gpId to isPositive)) }; delay(600); _state.update { it.copy(lastFlash = it.lastFlash - gpId) } }
+        viewModelScope.launch {
+            _state.update { it.copy(lastFlash = it.lastFlash + (gpId to isPositive)) }
+            delay(600)
+            _state.update { it.copy(lastFlash = it.lastFlash - gpId) }
+        }
     }
 
     override fun onCleared() {
         super.onCleared()
+        hotwordJob?.cancel()
         voiceManager.destroy()
         hotwordManager.stop()
     }

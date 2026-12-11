@@ -10,8 +10,11 @@ import android.speech.tts.TextToSpeech
 import android.util.Log
 import com.munchkin.tracker.domain.model.VoiceState
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import javax.inject.Inject
@@ -35,6 +38,9 @@ class VoiceManager @Inject constructor(
 
     private val _recognizedText = MutableStateFlow("")
     val recognizedText: StateFlow<String> = _recognizedText.asStateFlow()
+
+    private val _commands = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val commands: SharedFlow<String> = _commands.asSharedFlow()
 
     private val _amplitude = MutableStateFlow(0f)
     val amplitude: StateFlow<Float> = _amplitude.asStateFlow()
@@ -109,8 +115,8 @@ class VoiceManager @Inject constructor(
         }
         override fun onResults(results: Bundle?) {
             val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-            Log.d(TAG, "onResults: $text")
             _recognizedText.value = text
+            _commands.tryEmit(text)
             try { recognizer?.stopListening(); recognizer?.destroy() } catch (_: Exception) {}
             recognizer = null
             _amplitude.value = 0f
