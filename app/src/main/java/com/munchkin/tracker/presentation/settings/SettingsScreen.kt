@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,8 +46,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    item { SectionLabel("О приложении") }
-                    item { SettingsCard { InfoRow(Icons.Default.Info, "Версия", "1.0.0") } }
                 }
             }
         }
@@ -74,14 +71,5 @@ private fun ToggleRow(icon: ImageVector, title: String, subtitle: String, checke
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
         }
         Switch(checked, onCheckedChange, colors = SwitchDefaults.colors(checkedThumbColor = Background, checkedTrackColor = Primary))
-    }
-}
-
-@Composable
-private fun InfoRow(icon: ImageVector, label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icon, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = OnBackground)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
     }
 }
